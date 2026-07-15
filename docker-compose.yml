@@ -1,0 +1,24 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    volumes:
+      - bf_data:/app/data
+    environment:
+      - BF_CORS_ORIGINS=*
+      - BF_JOB_TTL_SECONDS=7200
+    expose:
+      - "8000"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  bf_data:
