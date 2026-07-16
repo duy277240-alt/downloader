@@ -105,6 +105,12 @@ File cookie được lưu tạm trên server và tự động dọn dẹp theo `
 Không chia sẻ file cookie cho người khác vì nó có thể dùng để đăng nhập vào
 tài khoản của bạn.
 
+**Lưu ý quan trọng:** cookie hoạt động theo domain. Nếu bạn tải từ nhiều nền
+tảng khác nhau trong cùng 1 phiên (vd: vừa tải YouTube xong lại tải Douyin),
+bạn phải **export và upload lại đúng file cookie của nền tảng đang tải** —
+không dùng chung 1 file cookie YouTube để tải Douyin/Facebook/TikTok...
+được, vì mỗi file chỉ chứa cookie của domain lúc export.
+
 ---
 
 ## 4. Cấu trúc thư mục
@@ -189,6 +195,28 @@ Nếu vẫn gặp lỗi thường xuyên, các bước nâng cao (tự tìm hi�
 - Với các nền tảng khác (TikTok, Facebook, Instagram, Bilibili...) thường
   chưa gặp vấn đề SABR/PO Token nghiêm trọng như YouTube.
 
+**Douyin** hiện cũng đang có vấn đề tương tự ở tầng thư viện lõi: lỗi
+`Fresh cookies (not necessarily logged in) are needed` xảy ra ngay cả khi
+cookie hợp lệ, do ByteDance liên tục đổi cơ chế ký request riêng cho domain
+`douyin.com` (khác với TikTok quốc tế). Đây là vấn đề đang mở trên chính
+GitHub của `yt-dlp` (chưa có bản vá triệt để tính đến giữa 2026).
+
+**Lớp dự phòng (fallback) cho Douyin/TikTok:** app đã tích hợp thêm thư viện
+`douyin-tiktok-scraper` (dựa trên dự án `Evil0ctal/Douyin_TikTok_Download_API`)
+làm phương án 2. Cơ chế: **yt-dlp luôn được thử trước** cho MỌI nền tảng;
+chỉ khi yt-dlp thất bại VÀ url thuộc `douyin.com`/`tiktok.com`, app mới tự
+động thử lại qua thư viện dự phòng này. Vài lưu ý quan trọng:
+- Fallback chỉ áp dụng cho video đơn lẻ, không áp dụng cho playlist/kênh.
+- Fallback **không hỗ trợ chọn chất lượng** — luôn lấy bản tốt nhất không
+  watermark mà thư viện tìm được (dropdown chất lượng bị bỏ qua trong
+  trường hợp này).
+- Thư viện bên thứ 3 này không có schema JSON chính thức ổn định 100%, nên
+  code dò tìm link video theo nhiều key có thể có (xem
+  `backend/app/fallback_scraper.py`) — nếu ByteDance đổi cấu trúc trả về,
+  có thể cần cập nhật thêm tên key trong `_VIDEO_URL_KEYS`.
+- Đây vẫn là "best-effort" — không đảm bảo chắc chắn 100% lúc nào cũng
+  tải được, chỉ là tăng thêm cơ hội thành công so với chỉ dùng yt-dlp.
+
 ## 8. Giới hạn hiện tại (v1.1.2)
 
 - Playlist/kênh nhiều video sẽ được đóng gói thành `.zip` khi tải nhiều hơn 1
@@ -198,3 +226,6 @@ Nếu vẫn gặp lỗi thường xuyên, các bước nâng cao (tự tìm hi�
 - Chưa có xác thực người dùng / giới hạn tốc độ (rate limit) — nếu public ra
   internet cho nhiều người dùng, nên thêm reverse-proxy rate limiting hoặc
   xác thực để tránh bị lạm dụng.
+- Thư viện dự phòng `douyin-tiktok-scraper` (fallback cho Douyin/TikTok) là
+  gói của bên thứ 3, không do đội ngũ app này duy trì — nếu ByteDance đổi
+  cơ chế chống bot, gói này cũng có thể cần thời gian để được vá lại.

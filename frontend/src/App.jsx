@@ -56,7 +56,9 @@ function MainApp() {
         setSelectedIds(result.entries.map((e) => e.id).filter(Boolean))
       }
     } catch (err) {
-      setError(err.message || t('genericError'))
+      const msg = err.message || t('genericError')
+      const hint = /unsupported url/i.test(msg) ? ` ${t('unsupportedUrlHint')}` : ''
+      setError(msg + hint)
     } finally {
       setFetching(false)
     }
@@ -110,6 +112,7 @@ function MainApp() {
               <span className="platform-tag" key={p}>{p}</span>
             ))}
           </div>
+          <p className="youtube-notice">{t('youtubeNotice')}</p>
         </div>
 
         <div className="workbench">

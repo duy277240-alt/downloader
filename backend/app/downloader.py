@@ -7,6 +7,7 @@ import yt_dlp
 
 from . import config
 from .jobs import Job, store
+from . import fallback_scraper
 
 
 class DownloadError(Exception):
@@ -37,6 +38,15 @@ def extract_info(url: str, cookie_path: Optional[str] = None) -> dict:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
     except yt_dlp.utils.DownloadError as e:
+        # yt-dlp thất bại. Chỉ với Douyin/TikTok mới thử phương án dự phòng —
+        # các nền tảng khác vẫn báo lỗi y hệt như trước (không đổi hành vi).
+        if fallback_scraper.is_fallback_domain(url):
+            try:
+                fallback_info = fallback_scraper.fetch_fallback_info(url)
+                fallback_info.pop("_fallback_video_url", None)
+                return fallback_info
+            except fallback_scraper.FallbackError as fe:
+                raise DownloadError(f"{e} | Đã thử phương án dự phòng nhưng cũng thất bại: {fe}")
         raise DownloadError(str(e))
 
     if info is None:
@@ -144,6 +154,9 @@ def run_download(
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
     except yt_dlp.utils.DownloadError as e:
+        if fallback_scraper.is_fallback_domain(url) and not entry_ids:
+            _run_fallback_download(job, url, job_dir, audio_only, container, str(e))
+            return
         store.update(job.id, status="error", error=str(e))
         return
 
@@ -173,6 +186,51 @@ def run_download(
         filename=filename,
         filepath=filepath,
         title=info.get("title"),
+    )
+
+
+def _run_fallback_download(job: Job, url: str, job_dir: str, audio_only: bool, container: str, ytdlp_error: str):
+    """Chỉ gọi khi yt-dlp đã thất bại VÀ url thuộc Douyin/TikTok. Tải qua
+    thư viện dự phòng (không hỗ trợ chọn chất lượng, luôn lấy bản tốt nhất
+    không watermark tìm được)."""
+    store.update(job.id, status="downloading", progress=10)
+    try:
+        filepath, title = fallback_scraper.download_fallback_video(url, job_dir)
+    except fallback_scraper.FallbackError as fe:
+        store.update(
+            job.id,
+            status="error",
+            error=f"{ytdlp_error} | Đã thử phương án dự phòng (Douyin/TikTok) nhưng cũng thất bại: {fe}",
+        )
+        return
+
+    store.update(job.id, status="processing", progress=90)
+
+    if audio_only:
+        import subprocess
+        audio_path = os.path.splitext(filepath)[0] + f".{container}"
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", filepath, "-vn", audio_path],
+                check=True, capture_output=True,
+            )
+            os.remove(filepath)
+            filepath = audio_path
+        except subprocess.CalledProcessError as pe:
+            store.update(
+                job.id, status="error",
+                error=f"Tải video thành công nhưng tách audio thất bại: {pe.stderr.decode(errors='ignore')[:300]}",
+            )
+            return
+
+    filename = os.path.basename(filepath)
+    store.update(
+        job.id,
+        status="done",
+        progress=100,
+        filename=filename,
+        filepath=filepath,
+        title=title,
     )
 
 
