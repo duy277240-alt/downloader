@@ -26,6 +26,9 @@ def extract_info(url: str, cookie_path: Optional[str] = None) -> dict:
         "skip_download": True,
         "extract_flat": "in_playlist",
         "noplaylist": False,
+        "extractor_args": {
+            "youtube": {"player_client": ["android", "web", "tv"]},
+        },
     }
     if cookie_path:
         ydl_opts["cookiefile"] = cookie_path
@@ -111,6 +114,9 @@ def run_download(
         "noplaylist": entry_ids is None,
         "progress_hooks": [progress_hook],
         "merge_output_format": container if not audio_only else None,
+        "extractor_args": {
+            "youtube": {"player_client": ["android", "web", "tv"]},
+        },
     }
     if cookie_path:
         ydl_opts["cookiefile"] = cookie_path
