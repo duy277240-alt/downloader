@@ -126,6 +126,10 @@ function MainApp() {
         </div>
         {error && !info && <div className="error-msg">{error}</div>}
 
+        <div className="result-card" style={{ marginTop: 18 }}>
+          <CookieUpload cookieId={cookieId} onCookieId={setCookieId} />
+        </div>
+
         {info && meta && (
           <div className="result-card">
             <ResultPanel info={info} selectedIds={selectedIds} setSelectedIds={setSelectedIds} />
@@ -138,7 +142,6 @@ function MainApp() {
               container={container}
               setContainer={setContainer}
             />
-            <CookieUpload cookieId={cookieId} onCookieId={setCookieId} />
 
             {!job && (
               <div className="action-panel">
