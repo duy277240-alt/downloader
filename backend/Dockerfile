@@ -1,8 +1,9 @@
 FROM python:3.11-slim
 
-# ffmpeg cần cho việc ghép audio/video và chuyển đổi định dạng
+# ffmpeg: ghép audio/video. nodejs: yt-dlp cần 1 JS runtime để giải thử thách
+# chữ ký (n-challenge/sig) mà YouTube dùng để chặn bot kể từ 2025-2026.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ffmpeg curl && \
+    apt-get install -y --no-install-recommends ffmpeg curl nodejs && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

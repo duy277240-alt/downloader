@@ -166,7 +166,30 @@ tài nguyên ổ đĩa là ephemeral (mất khi redeploy) — job tải đang ch
 thể bị ngắt giữa chừng nếu service ngủ. Phù hợp để demo/dùng nhẹ, chưa phù hợp
 cho traffic thật, nhiều video dài.
 
-## 7. Giới hạn hiện tại (v1.1.2)
+## 7. Về lỗi "Requested format is not available" trên YouTube
+
+Từ 2025-2026, YouTube liên tục siết chặt cơ chế chống bot: ép nhiều client
+"web" dùng kiểu streaming mới (SABR) và yêu cầu "PO Token" để lấy được link
+định dạng thật, thay vì trả về ảnh (thumbnail/storyboard) rỗng. Đây là cuộc
+rượt đuổi liên tục giữa YouTube và cộng đồng `yt-dlp` — **không có cách nào
+đảm bảo chắc chắn 100% lúc nào cũng tải được**, kể cả bản `yt-dlp` mới nhất.
+
+Ứng dụng đã có sẵn 2 lớp giảm thiểu:
+- Cài `nodejs` trong container backend để `yt-dlp` có JS runtime giải các
+  thử thách chữ ký (n-challenge/signature) của YouTube.
+- Ưu tiên thử nhiều "player client" khác nhau (`android`, `web`, `tv`) —
+  client `android` thường ít bị ép SABR/PO Token hơn `web`.
+
+Nếu vẫn gặp lỗi thường xuyên, các bước nâng cao (tự tìm hiểu thêm nếu cần):
+- Đọc hướng dẫn chính thức về PO Token:
+  https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide — có plugin cộng đồng
+  (`bgutil-ytdlp-pot-provider`) chạy kèm 1 service nhỏ để tự sinh PO Token.
+- Luôn dùng cookie của tài khoản YouTube đã đăng nhập thật (không phải ẩn
+  danh) — tài khoản có lịch sử hoạt động thật thường ít bị chặn hơn.
+- Với các nền tảng khác (TikTok, Facebook, Instagram, Bilibili...) thường
+  chưa gặp vấn đề SABR/PO Token nghiêm trọng như YouTube.
+
+## 8. Giới hạn hiện tại (v1.1.2)
 
 - Playlist/kênh nhiều video sẽ được đóng gói thành `.zip` khi tải nhiều hơn 1
   video cùng lúc.
